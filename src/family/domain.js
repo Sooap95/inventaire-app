@@ -7,9 +7,10 @@ export function rows(cache){
   const p=cache.products.find(p=>p.id===g.productId),a=autoMicros(p),review=groupNeedsReview(g,p),sources=Object.values(g.contributions).filter(c=>c.status==='active');
   const checks=[...(a>0?[g.automaticChecked]:[]),...sources.map(c=>g.checks[c.id]??g.checkAll)];
   const checked=checks.length?checks.every(Boolean):g.checkAll,mixed=checks.some(Boolean)&&!checked;
-  out.push({id:g.id,productId:g.productId,name:p&&!p.deleted?p.name:g.name,unit:g.unit,totalMicros:g.totalMicros,automaticMicros:a,review,missing:!!g.productId&&(!p||p.deleted),group:g,product:p,sources,checked,mixed});if(g.productId)seen.add(g.productId);
+  const manualMicros=Math.max(0,(g.totalMicros||0)-a);
+  out.push({id:g.id,productId:g.productId,name:p&&!p.deleted?p.name:g.name,unit:g.unit,totalMicros:g.totalMicros,automaticMicros:a,manualMicros,review,missing:!!g.productId&&(!p||p.deleted),group:g,product:p,sources,checked,mixed});if(g.productId)seen.add(g.productId);
  }
- for(const p of cache.products)if(!p.deleted&&!seen.has(p.id)&&autoMicros(p)>0)out.push({id:'product_'+p.id,productId:p.id,name:p.name,unit:p.unit,totalMicros:autoMicros(p),automaticMicros:autoMicros(p),product:p,group:null,sources:[],review:false,checked:false,mixed:false});
+ for(const p of cache.products)if(!p.deleted&&!seen.has(p.id)&&autoMicros(p)>0)out.push({id:'product_'+p.id,productId:p.id,name:p.name,unit:p.unit,totalMicros:autoMicros(p),automaticMicros:autoMicros(p),manualMicros:0,product:p,group:null,sources:[],review:false,checked:false,mixed:false});
  return out.sort((a,b)=>a.name.localeCompare(b.name));
 }
 export function base(uid,col,id,revision,action){return {actorUid:uid,operationId:crypto.randomUUID(),confirmed:true,targetCollection:col,targetId:id,expectedRevision:revision,action};}
