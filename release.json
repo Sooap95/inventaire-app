@@ -4,7 +4,7 @@
   "id": "99cca70ef3332d0e1919680d389204efc8d619a11d9a18693f6bc3499dea6486",
   "sourceCommit": "d691c6cc71b70316c0542954e6c5cc74394bac6d",
   "sourceInputsDirty": false,
-  "publishable": false,
+  "publishable": true,
   "projectId": "inventaire-maison-8fd95",
   "databaseId": "(default)",
   "location": "eur3",
@@ -38,6 +38,6 @@
     "src/shopping/manual.css": "fb6d81083330d661126b37f44bab304f868a3401f4eef67ce4a4dd0a3a6b9cd8",
     "src/ui/art-deco.css": "31d6a24c089b25ae26a907abeecb4314d1f0219fb906e822c7b8ca8e2d5d9b71"
   },
-  "versionNote": "Candidat V0.3.1, non publié. sourceCommit identifie les sources compilées. publishable reste faux.",
+  "versionNote": "V0.3.1. Manifeste et Service Worker régénérés ensemble.",
   "previousRelease": "4322a8e3e8ef073ecc770aab204b4562b593ee859f1696390aff6ee9db0cb21c"
 }
