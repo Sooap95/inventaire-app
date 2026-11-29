@@ -46,6 +46,11 @@ jobs:
           const release = JSON.parse(readFileSync('release.json', 'utf8'));
           if (release.publishable !== true) fail('release.json publishable n’est pas true. Aucun artifact.');
           if (release.files['sw.js'] || release.files['release.json']) fail('sw.js et release.json ne sont pas des fichiers de release.files.');
+          const indexBinding = readFileSync('index.html', 'utf8').match(/window\.PRODUCTION_BINDING=(\{.*?\});/);
+          const indexKey = indexBinding ? JSON.parse(indexBinding[1]).firebase?.apiKey || '' : '';
+          const targetKey = readFileSync('src/production/target.js', 'utf8').match(/apiKey:\s*"([^"]*)"/)?.[1] || '';
+          const bundleKey = readFileSync('src/production/app.bundle.js', 'utf8').match(/firebase:\{apiKey:"([^"]*)",authDomain:"inventaire-maison-8fd95\.firebaseapp\.com"/)?.[1] || '';
+          if (!/^AIza[A-Za-z0-9_-]{35}$/.test(indexKey) || indexKey !== targetKey || indexKey !== bundleKey) fail('Clé Web Firebase vide ou différente entre index.html, target.js et app.bundle.js. Aucun artifact.');
           const dest = 'dist/production';
           rmSync(dest, {recursive: true, force: true});
           mkdirSync(dest, {recursive: true});
