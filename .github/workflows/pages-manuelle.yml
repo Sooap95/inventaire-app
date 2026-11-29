@@ -22,58 +22,89 @@ jobs:
       url: https://sooap95.github.io/inventaire-app/
     steps:
       - uses: actions/checkout@v4
-      - name: Assembler la coquille versionnée si elle n'est pas déjà sur disque
+      - name: Reconstruire la coquille et vérifier les empreintes avant envoi
         run: |
           node --input-type=module <<'EOF'
-          import {existsSync, mkdirSync, copyFileSync, readFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          import {copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync} from 'node:fs';
           import {dirname, join} from 'node:path';
-          const release = JSON.parse(readFileSync('release.json', 'utf8'));
-          if (release.publishable !== true) {
-            console.error('release.json publishable n’est pas true. Aucun artifact.');
-            process.exit(1);
+          function sha(bytes) {return createHash('sha256').update(bytes).digest('hex');}
+          function pySorted(value) {
+            const keys = Object.keys(value).sort();
+            return '{' + keys.map(key => JSON.stringify(key) + ': ' + JSON.stringify(value[key])).join(', ') + '}';
           }
-          const dest = 'dist/production';
-          if (!existsSync(join(dest, 'index.html'))) {
-            mkdirSync(dest, {recursive: true});
-            for (const name of Object.keys(release.files)) {
-              if (name.includes('firestore.rules') || name.endsWith('.local.json') || name.includes('service-account')) {
-                console.error('Fichier interdit dans la coquille : ' + name);
-                process.exit(1);
-              }
-              if (!existsSync(name)) {
-                console.error('Fichier de coquille absent : ' + name);
-                process.exit(1);
-              }
-              mkdirSync(join(dest, dirname(name)), {recursive: true});
-              copyFileSync(name, join(dest, name));
+          function walk(dir) {
+            const out = [];
+            for (const name of readdirSync(dir)) {
+              const path = join(dir, name);
+              if (statSync(path).isDirectory()) out.push(...walk(path).map(child => name + '/' + child));
+              else out.push(name);
             }
-            for (const name of ['sw.js', 'release.json']) copyFileSync(name, join(dest, name));
+            return out;
           }
-          if (existsSync(join(dest, 'security/firestore.rules'))) {
-            console.error('Les règles Firestore ne partent pas avec la coquille.');
-            process.exit(1);
-          }
-          console.log('Coquille prête. Le déploiement attend encore l’environnement github-pages.');
-          EOF
-      - name: Refus si la coquille n'est pas publiable
-        run: |
-          node --input-type=module <<'EOF'
-          import { existsSync, readFileSync } from 'node:fs';
+          function fail(message) {console.error(message); process.exit(1);}
           const release = JSON.parse(readFileSync('release.json', 'utf8'));
-          if (release.publishable !== true) {
-            console.error('release.json publishable n’est pas true. Aucun artifact.');
-            process.exit(1);
+          if (release.publishable !== true) fail('release.json publishable n’est pas true. Aucun artifact.');
+          if (release.files['sw.js'] || release.files['release.json']) fail('sw.js et release.json ne sont pas des fichiers de release.files.');
+          const dest = 'dist/production';
+          rmSync(dest, {recursive: true, force: true});
+          mkdirSync(dest, {recursive: true});
+          for (const name of Object.keys(release.files)) {
+            if (name.includes('firestore.rules') || name.endsWith('.local.json') || name.includes('service-account')) fail('Fichier interdit dans la coquille : ' + name);
+            if (!existsSync(name)) fail('Fichier de coquille absent : ' + name);
+            const bytes = readFileSync(name);
+            if (sha(bytes) !== release.files[name]) fail('Empreinte incorrecte avant copie : ' + name);
+            mkdirSync(join(dest, dirname(name)), {recursive: true});
+            copyFileSync(name, join(dest, name));
           }
-          if (!existsSync('dist/production/index.html')) {
-            console.error('dist/production/index.html absent. Aucun artifact.');
-            process.exit(1);
+          for (const name of ['sw.js', 'release.json']) {
+            if (!existsSync(name)) fail('Manquant : ' + name);
+            copyFileSync(name, join(dest, name));
           }
-          const rules = 'dist/production/security/firestore.rules';
-          if (existsSync(rules)) {
-            console.error('Les règles Firestore ne partent pas avec la coquille.');
-            process.exit(1);
+          const present = walk(dest);
+          if (present.some(name => name.includes('firestore.rules') || name.endsWith('.local.json') || name.includes('service-account'))) fail('Les règles Firestore ne partent pas avec la coquille.');
+          const worker = readFileSync(join(dest, 'sw.js'), 'utf8');
+          if (worker.includes('firebase-auth-compat') || worker.includes('skipWaiting')) fail('Service worker interdit.');
+          const shell = worker.match(/const SHELL="([a-f0-9]{64})"/);
+          const cache = worker.match(/const CACHE="(inventaire-maison-v02-final-[a-f0-9]{64})"/);
+          const assetsMatch = worker.match(/const ASSETS=(\{.*?\});/);
+          if (!shell || !cache || !assetsMatch) fail('Service worker illisible.');
+          const assets = JSON.parse(assetsMatch[1]);
+          if (shell[1] !== release.id) fail('SHELL ne correspond pas à release.id.');
+          const cacheId = sha(Buffer.from(pySorted(assets)));
+          if (cache[1] !== 'inventaire-maison-v02-final-' + cacheId) fail('Identité de cache incohérente.');
+          if (cacheId === release.id) fail('Le cache réutilise l’identité des fichiers. Publication refusée.');
+          const releaseBytes = readFileSync(join(dest, 'release.json'));
+          if (sha(releaseBytes) !== assets['./release.json']) fail('Empreinte release.json incohérente.');
+          const indexBytes = readFileSync(join(dest, 'index.html'));
+          if (sha(indexBytes) !== assets['./'] || sha(indexBytes) !== release.files['index.html']) fail('Empreinte index.html incohérente.');
+          for (const [key, hash] of Object.entries(assets)) {
+            const rel = key === './' ? 'index.html' : key.replace(/^\.\//, '');
+            const path = join(dest, rel);
+            if (!existsSync(path) || sha(readFileSync(path)) !== hash) fail('Octets ASSETS incohérents : ' + key);
           }
-          console.log('Garde locale passée. Le déploiement attend encore l’environnement github-pages.');
+          for (const [name, hash] of Object.entries(release.files)) {
+            const path = join(dest, name);
+            if (!existsSync(path) || sha(readFileSync(path)) !== hash) fail('Octets release.files incohérents : ' + name);
+          }
+          const expected = new Set([...Object.keys(release.files), 'sw.js', 'release.json']);
+          if (present.length !== expected.size || present.some(name => !expected.has(name))) fail('Le dossier publié ne contient pas exactement la coquille.');
+          const html = readFileSync(join(dest, 'index.html'), 'utf8');
+          const refs = [];
+          for (const tag of html.matchAll(/<(?:script|link|img|source|a)\b[^>]*>/gi)) {
+            const attr = tag[0].match(/\b(?:src|href)\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+            if (attr) refs.push(attr[1] ?? attr[2]);
+          }
+          for (const ref of refs) {
+            if (/^(https?:|data:|mailto:|javascript:|#)/i.test(ref)) continue;
+            const clean = ref.split('#')[0].split('?')[0].replace(/^\.\//, '');
+            if (!clean || clean.endsWith('/')) continue;
+            if (!expected.has(clean)) fail('Référence HTML absente de la coquille : ' + clean);
+          }
+          for (const name of ['src/production/app.bundle.js', 'src/production/bootstrap.js', 'src/production/scan-session.js', 'src/production/scan-catalog.js', 'src/production/product-sources.js', 'src/production/target.js', 'src/preprod/barcode-assets/html5-qrcode-2.3.8.min.js', 'src/preprod/barcode-assets/zxing-wasm-2.2.1-reader.js', 'src/preprod/barcode-assets/zxing_reader.wasm', 'src/family/family.css']) {
+            if (!expected.has(name)) fail('Fichier requis absent : ' + name);
+          }
+          console.log('Empreintes vérifiées. Le déploiement attend encore l’environnement github-pages.');
           EOF
       - uses: actions/upload-pages-artifact@v3
         with:
