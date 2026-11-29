@@ -52,7 +52,7 @@ test('achat partiel : stock 2 + acheté 4 = 6, reste 1, beurre inchangé', () =>
   const plan = planCheckout(UID, courses, {product_lait: {selected: true, micros: 4 * SCALE}, free_papier: {selected: true, micros: SCALE}});
   assert.equal(plan.error, null);
   assert.equal(plan.commands.length, 2);
-  assert.deepEqual(previewLine(lait, 4 * SCALE), {bought: 4 * SCALE, applied: 4 * SCALE, stockBefore: 2 * SCALE, stockAfter: 6 * SCALE, remaining: SCALE, tracked: true, oneOff: false});
+  assert.deepEqual(previewLine(lait, 4 * SCALE), {bought: 4 * SCALE, applied: 4 * SCALE, stockBefore: 2 * SCALE, stockAfter: 6 * SCALE, remaining: SCALE, tracked: true, oneOff: false, automaticAfter: 0, manualAfter: SCALE});
   const journal = new Set();
   let state = before;
   for (const command of plan.commands) {

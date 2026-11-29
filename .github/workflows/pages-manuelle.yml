@@ -22,6 +22,39 @@ jobs:
       url: https://sooap95.github.io/inventaire-app/
     steps:
       - uses: actions/checkout@v4
+      - name: Assembler la coquille versionnée si elle n'est pas déjà sur disque
+        run: |
+          node --input-type=module <<'EOF'
+          import {existsSync, mkdirSync, copyFileSync, readFileSync} from 'node:fs';
+          import {dirname, join} from 'node:path';
+          const release = JSON.parse(readFileSync('release.json', 'utf8'));
+          if (release.publishable !== true) {
+            console.error('release.json publishable n’est pas true. Aucun artifact.');
+            process.exit(1);
+          }
+          const dest = 'dist/production';
+          if (!existsSync(join(dest, 'index.html'))) {
+            mkdirSync(dest, {recursive: true});
+            for (const name of Object.keys(release.files)) {
+              if (name.includes('firestore.rules') || name.endsWith('.local.json') || name.includes('service-account')) {
+                console.error('Fichier interdit dans la coquille : ' + name);
+                process.exit(1);
+              }
+              if (!existsSync(name)) {
+                console.error('Fichier de coquille absent : ' + name);
+                process.exit(1);
+              }
+              mkdirSync(join(dest, dirname(name)), {recursive: true});
+              copyFileSync(name, join(dest, name));
+            }
+            for (const name of ['sw.js', 'release.json']) copyFileSync(name, join(dest, name));
+          }
+          if (existsSync(join(dest, 'security/firestore.rules'))) {
+            console.error('Les règles Firestore ne partent pas avec la coquille.');
+            process.exit(1);
+          }
+          console.log('Coquille prête. Le déploiement attend encore l’environnement github-pages.');
+          EOF
       - name: Refus si la coquille n'est pas publiable
         run: |
           node --input-type=module <<'EOF'
