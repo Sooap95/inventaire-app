@@ -1,8 +1,8 @@
 {
   "format": "inventaire-production-release",
   "version": 1,
-  "id": "99cca70ef3332d0e1919680d389204efc8d619a11d9a18693f6bc3499dea6486",
-  "sourceCommit": "d691c6cc71b70316c0542954e6c5cc74394bac6d",
+  "id": "aa5861ddac5e0a5ea6becb1bafda2f36e283770f0713ad295b31c7aed230a491",
+  "sourceCommit": "ad222ccdf6e23636d8bbe4b68a48fd9d5ed61be9",
   "sourceInputsDirty": false,
   "publishable": true,
   "projectId": "inventaire-maison-8fd95",
@@ -26,7 +26,7 @@
     "src/preprod/barcode-assets/html5-qrcode-2.3.8.min.js": "660b12437b1d747e3e68b8be0685c08cb728140110ad213f167b14b66f8b1d8e",
     "src/preprod/barcode-assets/zxing-wasm-2.2.1-reader.js": "482031e2c535837aa6cd32d7e8f4de75d359d7fc8164a653294c2226dfc947c5",
     "src/preprod/barcode-assets/zxing_reader.wasm": "1c961d9d9a1f0001f5d00486bcf8e1b1a91fcf9fe17ebcbd6e2b6efe21e23038",
-    "src/production/app.bundle.js": "d39e8886a12afae095d2a3c3dfff831d966020a17d4fb5fa9c3f26b2a2da6d32",
+    "src/production/app.bundle.js": "bcf1c2ee5fae5d414449c4f715dd5880af04305f5c00161d1b836e84cc685b39",
     "src/production/bootstrap.js": "357720170a5b2e2ad7f471a1155c8555fe18d18e6ea452c411889a39f6f57c4a",
     "src/production/open-food-facts.js": "7818762e37339e014a57ba2bf656b6f3b4d997a78bce8d58ddbb604379e64b53",
     "src/production/product-sources.js": "9127603022ea2efd9dc8f43aa99294097be045e8defbf432f0303acd81e67b93",
@@ -38,6 +38,6 @@
     "src/shopping/manual.css": "fb6d81083330d661126b37f44bab304f868a3401f4eef67ce4a4dd0a3a6b9cd8",
     "src/ui/art-deco.css": "31d6a24c089b25ae26a907abeecb4314d1f0219fb906e822c7b8ca8e2d5d9b71"
   },
-  "versionNote": "V0.3.1. Manifeste et Service Worker régénérés ensemble.",
-  "previousRelease": "4322a8e3e8ef073ecc770aab204b4562b593ee859f1696390aff6ee9db0cb21c"
+  "versionNote": "Correctif V0.3.2. Bundle V0.3.1, clé Web rétablie à l’identique de index.html et target.js. Courses inchangé. publishable demandé explicitement.",
+  "previousRelease": "99cca70ef3332d0e1919680d389204efc8d619a11d9a18693f6bc3499dea6486"
 }
